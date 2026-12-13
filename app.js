@@ -282,7 +282,7 @@ async function refreshDetail() {
   try {
     const rows = await rest(
       `/rest/v1/emails?id=eq.${id}&select=${SUMMARY},` +
-        `open_events(opened_at,client,is_suspected_bot),links(original_url,click_count),` +
+        `open_events(opened_at,client,is_suspected_bot,bot_reason),links(original_url,click_count),` +
         `documents(file_name,document_views(viewed_at,total_seconds,pages_json,client,is_suspected_bot))` +
         `&open_events.order=opened_at.desc&open_events.limit=100&documents.document_views.order=viewed_at.desc`,
     );
@@ -298,6 +298,24 @@ async function refreshDetail() {
   } catch (err) {
     $("sheet-body").innerHTML = `<p class="error">${esc(err.message)}</p>`;
   }
+}
+
+function notCountedText(events) {
+  const names = {
+    double_load: ["double load of the same view", "double loads of the same view"],
+    self: ["your own view", "your own views"],
+    scanner: ["security scan", "security scans"],
+    no_user_agent: ["security scan", "security scans"],
+    too_fast: ["load while sending", "loads while sending"],
+  };
+  const counts = {};
+  events.filter((o) => o.is_suspected_bot).forEach((o) => {
+    const n = names[o.bot_reason] || ["other check", "other checks"];
+    counts[n[0]] = counts[n[0]] || { n: 0, names: n };
+    counts[n[0]].n++;
+  });
+  const parts = Object.values(counts).map((c) => `${c.n} ${c.n === 1 ? c.names[0] : c.names[1]}`);
+  return parts.length ? `Not counted: ${parts.join(" · ")}` : "";
 }
 
 function detailHtml(e) {
@@ -333,7 +351,7 @@ function detailHtml(e) {
   if (docs.length) {
     html += `<div class="d-h">Documents</div>${docs.map(docHtml).join("")}`;
   }
-  if (ignored > 0) html += `<p class="d-foot">${ignored} ignored (your own views, scanners, duplicates)</p>`;
+  if (ignored > 0) html += `<p class="d-foot">${esc(notCountedText(e.open_events || []))}</p>`;
   return html;
 }
 
