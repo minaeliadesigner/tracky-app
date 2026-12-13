@@ -306,6 +306,8 @@ function notCountedText(events) {
     self: ["your own view", "your own views"],
     scanner: ["security scan", "security scans"],
     no_user_agent: ["security scan", "security scans"],
+    old_browser: ["security scan", "security scans"],
+    google_scan: ["security scan", "security scans"],
     too_fast: ["load while sending", "loads while sending"],
   };
   const counts = {};
