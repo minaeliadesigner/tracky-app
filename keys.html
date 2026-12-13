@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tracky — notification keys</title>
+  <style>
+    body { margin: 0; padding: 24px 16px; background: #f6f7f9; color: #1b1f24; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 640px; margin: 0 auto; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    p { color: #475467; }
+    .card { background: #fff; border-radius: 14px; padding: 14px 16px; margin: 12px 0; box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 6px 18px rgba(16,24,40,.06); }
+    .name { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #0f7a3d; }
+    code { display: block; margin: 6px 0 8px; padding: 10px; border-radius: 8px; background: #f1f3f5; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+    button { border: 0; border-radius: 10px; padding: 8px 14px; background: #e7f8ee; color: #0f7a3d; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+    .primary { background: #12a150; color: #fff; padding: 12px 18px; font-size: 15px; }
+    .warn { background: #fff4e5; color: #8a4b00; border-radius: 12px; padding: 10px 14px; font-size: 13px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Tracky — notification keys</h1>
+  <p>These keys are created <strong>inside your browser</strong> and are never sent anywhere. Copy each one into
+     Supabase → Edge Functions → Secrets with the exact name shown.</p>
+  <p><button class="primary" id="gen">Generate my keys</button></p>
+  <div id="out" hidden>
+    <div class="card"><div class="name">VAPID_PUBLIC_KEY</div><code id="pub"></code><button data-copy="pub">Copy</button></div>
+    <div class="card"><div class="name">VAPID_PRIVATE_KEY</div><code id="priv"></code><button data-copy="priv">Copy</button></div>
+    <div class="card"><div class="name">TRACKY_PUSH_SECRET</div><code id="sec"></code><button data-copy="sec">Copy</button>
+      <p style="margin:8px 0 0;font-size:13px">Use this same value in the SQL "connect" step (PHASE-6.md, step 4).</p></div>
+    <div class="card"><div class="name">TRACKY_ADDON_SECRET</div><code id="addon"></code><button data-copy="addon">Copy</button>
+      <p style="margin:8px 0 0;font-size:13px">Only needed for the optional Gmail add-on (PHASE-6.md, part C).</p></div>
+    <p class="warn">Keep VAPID_PRIVATE_KEY, TRACKY_PUSH_SECRET and TRACKY_ADDON_SECRET private. If you generate new keys later, every phone has to turn notifications on again.</p>
+  </div>
+</main>
+<script>
+  const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  document.getElementById("gen").addEventListener("click", async () => {
+    const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const pub = await crypto.subtle.exportKey("raw", pair.publicKey);      // 65 bytes, uncompressed point
+    const jwk = await crypto.subtle.exportKey("jwk", pair.privateKey);    // jwk.d = 32-byte private key
+    const secret = new Uint8Array(24);
+    crypto.getRandomValues(secret);
+    const addon = new Uint8Array(24);
+    crypto.getRandomValues(addon);
+    document.getElementById("addon").textContent = b64url(addon);
+    document.getElementById("pub").textContent = b64url(pub);
+    document.getElementById("priv").textContent = jwk.d;
+    document.getElementById("sec").textContent = b64url(secret);
+    document.getElementById("out").hidden = false;
+  });
+  document.addEventListener("click", async (e) => {
+    const id = e.target.dataset?.copy;
+    if (!id) return;
+    await navigator.clipboard.writeText(document.getElementById(id).textContent);
+    e.target.textContent = "Copied ✓";
+    setTimeout(() => (e.target.textContent = "Copy"), 1500);
+  });
+</script>
+</body>
+</html>

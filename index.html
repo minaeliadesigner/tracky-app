@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Tracky">
+  <title>Tracky</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- Sign in -->
+  <section id="signin" class="signin" hidden>
+    <div class="signin-card">
+      <img src="icon-192.png" alt="" width="56" height="56" class="signin-logo">
+      <h1>Tracky</h1>
+      <p class="muted">See who opened your emails — on your phone.</p>
+      <form id="signin-form" autocomplete="on">
+        <label>Supabase Project URL
+          <input id="f-url" type="url" inputmode="url" placeholder="https://abcd1234.supabase.co" required>
+        </label>
+        <label>anon public key
+          <input id="f-anon" type="text" spellcheck="false" autocapitalize="off" placeholder="eyJhbGciOi..." required>
+        </label>
+        <label>Email
+          <input id="f-email" type="email" autocomplete="username" autocapitalize="off" required>
+        </label>
+        <label>Password
+          <input id="f-pass" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="primary" id="signin-btn" type="submit">Sign in</button>
+        <p class="error" id="signin-error" role="alert" hidden></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- App -->
+  <div id="app" hidden>
+    <header class="appbar">
+      <div class="brand">
+        <img src="icon-192.png" alt="" width="28" height="28">
+        <strong>Tracky</strong>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" id="btn-bell" aria-label="Phone notifications" title="Phone notifications">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16zM10 20a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="dot" id="bell-dot" hidden></span>
+        </button>
+        <button class="icon-btn" id="btn-refresh" aria-label="Refresh" title="Refresh">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-account" aria-label="Account" title="Account">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20a7 7 0 0114 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="banner" id="install-hint" hidden></div>
+
+      <section class="stats" aria-label="Last 30 days">
+        <div class="stat"><span class="stat-num" id="s-sent">0</span><span class="stat-label">Sent</span></div>
+        <div class="stat"><span class="stat-num" id="s-rate">0%</span><span class="stat-label">Open rate</span></div>
+        <div class="stat"><span class="stat-num" id="s-opens">0</span><span class="stat-label">Opens</span></div>
+        <div class="stat"><span class="stat-num" id="s-clicks">0</span><span class="stat-label">Clicks</span></div>
+        <div class="stat"><span class="stat-num" id="s-docs">0</span><span class="stat-label">PDF views</span></div>
+      </section>
+      <p class="stats-note">Last 30 days</p>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Search subject or recipient" aria-label="Search">
+      </div>
+
+      <div class="chips" role="tablist" aria-label="Filter">
+        <button class="chip is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+        <button class="chip" data-filter="opened" role="tab" aria-selected="false">Opened</button>
+        <button class="chip" data-filter="unopened" role="tab" aria-selected="false">Not opened</button>
+        <button class="chip" data-filter="bounced" role="tab" aria-selected="false">Not delivered</button>
+      </div>
+
+      <div id="list" class="list" aria-live="polite"></div>
+      <p class="empty" id="empty" hidden>No tracked emails here yet.</p>
+      <p class="error" id="list-error" role="alert" hidden></p>
+    </main>
+  </div>
+
+  <!-- Detail sheet -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <div class="sheet-head">
+      <button class="icon-btn" id="sheet-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <h2 id="sheet-title">Email</h2>
+      <a class="icon-btn" id="sheet-gmail" target="_blank" rel="noopener" aria-label="Open in Gmail" title="Open in Gmail">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+    <div class="sheet-body" id="sheet-body"></div>
+  </aside>
+
+  <!-- Account sheet -->
+  <aside class="sheet sheet--small" id="account" role="dialog" aria-modal="true" aria-labelledby="account-title" hidden>
+    <div class="sheet-head">
+      <button class="icon-btn" id="account-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <h2 id="account-title">Account</h2>
+      <span></span>
+    </div>
+    <div class="sheet-body">
+      <p><strong id="acc-email"></strong><br><span class="muted" id="acc-project"></span></p>
+      <div class="row-between">
+        <span>Phone notifications</span>
+        <button class="secondary" id="acc-push"></button>
+      </div>
+      <p class="muted small" id="acc-push-note"></p>
+      <button class="danger" id="acc-signout">Sign out</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
